@@ -7,7 +7,7 @@ Express and MongoDB backend for CareSync, a telehealth and specialist booking pl
 
 ## Tech stack
 
-Node.js (ES modules), Express 5, the native MongoDB driver, jsonwebtoken, Stripe Checkout, the Anthropic SDK (Claude) with zod structured output, deployed on Vercel serverless.
+Node.js (ES modules), Express 5, the native MongoDB driver, jsonwebtoken, Stripe Checkout, Google Gemini (`@google/genai`) with JSON-schema structured output, deployed on Vercel serverless.
 
 ## Highlights
 
@@ -49,7 +49,7 @@ cp .env.example .env   # fill in the values; JWT_SECRET must match the client
 npm run dev            # http://localhost:5000
 ```
 
-Without `STRIPE_SECRET_KEY`, checkout returns 503 and everything else keeps working. Without `ANTHROPIC_API_KEY`, the assistant uses rule-based triage.
+Without `STRIPE_SECRET_KEY`, checkout returns 503 and everything else keeps working. Without `GEMINI_API_KEY`, the assistant uses rule-based triage.
 
 ### Demo data
 

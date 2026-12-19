@@ -1,17 +1,16 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { departments, doctors } from "../../config/collections.js";
 import { ApiError } from "../../utils/apiError.js";
 import { fallbackTriage } from "./triage.fallback.js";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const DISCLAIMER =
   "CareSync AI gives general guidance only and does not replace a diagnosis from a qualified doctor. In an emergency call 999.";
 
 let client = null;
-const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
-const getClient = () => (client ??= new Anthropic());
+const aiEnabled = () => Boolean(process.env.GEMINI_API_KEY);
+const getClient = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }));
 
 function systemPrompt(deptNames) {
   return `You are the CareSync AI Health Assistant, a triage helper on a Bangladeshi telehealth booking platform.
@@ -32,6 +31,8 @@ const Triage = z.object({
   urgency: z.enum(["emergency", "urgent", "routine", "informational"]),
   followUpQuestions: z.array(z.string()),
 });
+// Gemini takes plain JSON Schema; drop the draft marker it does not need.
+const { $schema: _draft, ...TRIAGE_SCHEMA } = z.toJSONSchema(Triage);
 
 /**
  * POST /api/ai/chat { messages: [{ role: "user"|"assistant", content }] }
@@ -47,7 +48,7 @@ export async function chat(req, res) {
   if (!messages.length || messages[messages.length - 1].role !== "user") {
     throw new ApiError(400, "Send at least one message describing your symptoms");
   }
-  // The API requires the conversation to start with a user turn.
+  // Gemini expects the conversation to start with a user turn.
   while (messages[0]?.role !== "user") messages.shift();
 
   const deptNames = (await departments().find({}, { projection: { name: 1 } }).toArray()).map((d) => d.name);
@@ -56,16 +57,23 @@ export async function chat(req, res) {
 
   if (aiEnabled()) {
     try {
-      const response = await getClient().messages.parse({
+      const response = await getClient().models.generateContent({
         model: MODEL,
-        max_tokens: 4000,
-        output_config: { effort: "low", format: zodOutputFormat(Triage) },
-        system: systemPrompt(deptNames),
-        messages,
+        contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+        config: {
+          systemInstruction: systemPrompt(deptNames),
+          temperature: 0.4,
+          maxOutputTokens: 2048,
+          responseMimeType: "application/json",
+          responseJsonSchema: TRIAGE_SCHEMA,
+        },
       });
-      if (response.stop_reason !== "refusal" && response.parsed_output) {
-        triage = response.parsed_output;
-        source = "claude";
+      const parsed = Triage.safeParse(JSON.parse(response.text || "null"));
+      if (parsed.success) {
+        triage = parsed.data;
+        source = "gemini";
+      } else {
+        console.error("AI assistant: Gemini returned an unexpected shape", response.candidates?.[0]?.finishReason);
       }
     } catch (err) {
       console.error("AI assistant error:", err?.status || "", err?.message);
