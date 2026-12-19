@@ -4,7 +4,7 @@ import { departments, doctors } from "../../config/collections.js";
 import { ApiError } from "../../utils/apiError.js";
 import { fallbackTriage } from "./triage.fallback.js";
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const DISCLAIMER =
   "CareSync AI gives general guidance only and does not replace a diagnosis from a qualified doctor. In an emergency call 999.";
 
