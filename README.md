@@ -3,7 +3,7 @@
 Express and MongoDB backend for CareSync, a telehealth and specialist booking platform. It handles doctors, slots, appointments, Stripe payments, analytics, admin moderation and the AI symptom-triage assistant.
 
 - **Client repository:** https://github.com/rahim-codes/caresync-client
-- **Live API:** https://caresync-server.vercel.app
+- **Live API:** https://caresync-server-eight.vercel.app
 
 ## Tech stack
 
