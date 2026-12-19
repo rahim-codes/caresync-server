@@ -4,6 +4,7 @@ import { asyncHandler } from "../../utils/asyncHandler.js";
 import {
   featuredDoctors,
   getDoctor,
+  doctorReviews,
   getMyProfile,
   searchDoctors,
   upsertMyProfile,
@@ -15,6 +16,7 @@ router.get("/", asyncHandler(searchDoctors));
 router.get("/featured", asyncHandler(featuredDoctors));
 router.get("/me", verifyToken, requireRole("operator"), asyncHandler(getMyProfile));
 router.put("/me", verifyToken, requireRole("operator"), asyncHandler(upsertMyProfile));
+router.get("/:id/reviews", asyncHandler(doctorReviews));
 router.get("/:id", asyncHandler(getDoctor));
 
 export default router;

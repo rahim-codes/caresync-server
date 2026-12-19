@@ -1,4 +1,4 @@
-import { departments, doctors, slots } from "../../config/collections.js";
+import { appointments, departments, doctors, slots } from "../../config/collections.js";
 import { ApiError } from "../../utils/apiError.js";
 import { escapeRegex, pagination, toObjectId, todayDhaka } from "../../utils/helpers.js";
 
@@ -205,4 +205,22 @@ export async function upsertMyProfile(req, res) {
         : "Profile updated",
     data: updated,
   });
+}
+
+// GET /api/doctors/:id/reviews — latest patient reviews (first names only shown publicly).
+export async function doctorReviews(req, res) {
+  const doctorId = toObjectId(req.params.id, "doctor id");
+  const list = await appointments()
+    .find(
+      { doctorId, "review.rating": { $exists: true } },
+      { projection: { patientName: 1, date: 1, review: 1 } }
+    )
+    .sort({ "review.createdAt": -1 })
+    .limit(10)
+    .toArray();
+  const data = list.map((r) => {
+    const [first, last] = String(r.patientName || "Patient").split(" ");
+    return { ...r, patientName: last ? `${first} ${last[0]}.` : first };
+  });
+  res.json({ success: true, data });
 }
